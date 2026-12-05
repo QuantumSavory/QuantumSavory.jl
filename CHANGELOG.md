@@ -1,5 +1,9 @@
 # News
 
+## Unreleased
+
+- Add the DEJMPS purification circuits `PurifyDEJMPS`, `PurifyDEJMPSNodeL` and `PurifyDEJMPSNodeR` to `CircuitZoo`.
+
 ## v0.8.1 - 2026-09-25
 
 - **(fix)** edge case missed wakeup in `onchange(::MessageBuffer)` 
