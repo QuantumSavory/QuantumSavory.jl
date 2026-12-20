@@ -91,6 +91,13 @@ function PurifierProt(sim::Simulation, net::RegisterNet, nodeA::Int, nodeB::Int;
 end
 PurifierProt(net::RegisterNet, nodeA::Int, nodeB::Int; kwargs...) = PurifierProt(get_time_tracker(net), net, nodeA, nodeB; kwargs...)
 
+protocol_catalog_metadata(::Type{PurifierProt}) = (
+    attachment = :edge,
+    attachment_fields = (node_a=:nodeA, node_b=:nodeB),
+    required_fields = (),
+)
+permits_virtual_edge(::Type{PurifierProt}) = true
+
 @resumable function (prot::PurifierProt)()
     round = 1
     while prot.rounds == -1 || round <= prot.rounds
