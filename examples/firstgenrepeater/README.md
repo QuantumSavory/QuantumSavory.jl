@@ -5,7 +5,7 @@ The interactive swapping example is hosted at
 
 This `firstgenrepeater` is a much simpler implementation compared to the `firstgenrepeater_lowlevel`. Behind the scenes the simulation is basically the same, but this version uses much more convenient higher-level abstractions using ProtocolZoo, so the user needs to write much less code.
 
-The `setup.jl` file implements all the shared base functionality (network setup, the custom purifier process).
+The `setup.jl` file implements all the shared base functionality (network setup).
 Three example scripts then build on top of it:
 
 1. **`1_entangler_example.jl`** — entanglement generation only, no swaps or purification;
@@ -34,7 +34,7 @@ This launches a WGLMakie web app (default `http://127.0.0.1:8890`). Configure th
 
 ## Example 3 — Purifier
 
-Adds a purification step to example 2. All three protocol layers run together: `EntanglerProt` generates raw pairs on each link, `SwapperProt` extends entanglement across the chain, and a custom `purifier` process distills pairs between every node pair that shares two or more Bell pairs. This example is meant to showcase how to build a very simple custom protocol without committing to the entirety of the AbstractProtocol machinery behind ProtocolZoo.
+Adds a purification step to example 2. All three protocol layers run together: `EntanglerProt` generates raw pairs on each link, `SwapperProt` extends entanglement across the chain, and `PurifierProt` runs between every node pair, purifying each pair once (`required=1`) before it can be swapped further.
 
 ```bash
 julia --project=examples examples/firstgenrepeater/3_purifier_example.jl
@@ -46,6 +46,7 @@ Documentation:
 
 - [The "entangler" protocol `QuantumSavory.ProtocolZoo.EntanglerProt`](https://qs.quantumsavory.org/dev/API_ProtocolZoo/#QuantumSavory.ProtocolZoo.EntanglerProt)
 - [The "swapper" protocol `QuantumSavory.ProtocolZoo.SwapperProt`](https://qs.quantumsavory.org/dev/API_ProtocolZoo/#QuantumSavory.ProtocolZoo.SwapperProt)
+- [The "purifier" protocol `QuantumSavory.ProtocolZoo.PurifierProt`](https://qs.quantumsavory.org/dev/API_ProtocolZoo/#QuantumSavory.ProtocolZoo.PurifierProt)
 - [The "entanglement tracker" protocol which tracks classical metadata and communications `QuantumSavory.ProtocolZoo.EntanglementTracker`](https://qs.quantumsavory.org/dev/API_ProtocolZoo/#QuantumSavory.ProtocolZoo.EntanglementTracker)
 - [The "How To" doc page on setting up this simulation of a repeater chain](https://qs.quantumsavory.org/dev/howto/firstgenrepeater/firstgenrepeater)
 - [The same simulation but done with very verbose low-level code](https://qs.quantumsavory.org/dev/howto/firstgenrepeater_lowlevel/firstgenrepeater_lowlevel)
