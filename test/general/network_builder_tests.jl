@@ -172,7 +172,7 @@ end
 
     run(sim, 1.0)
     for (; src, dst) in edges(graph)
-        source = query(network[src], EntanglementCounterpart, dst, ❓, ❓)
+        source = query(network[src], EntanglementCounterpart, dst, ❓, ❓, 0)
         @test !isnothing(source)
         target = query(
             network[dst],
@@ -180,6 +180,7 @@ end
             src,
             source.slot.idx,
             source.tag[4],
+            0,
         )
         @test !isnothing(target)
         @test observable((source.slot, target.slot), Z ⊗ Z) ≈ 1

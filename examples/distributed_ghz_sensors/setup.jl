@@ -29,7 +29,7 @@ function entangled_sensors(net, S)
     hub_idx = S + 1
     ent = Int[]
     for i in 1:S
-        q = query(net[hub_idx], EntanglementCounterpart, i, ❓, ❓; locked=false, assigned=true)
+        q = query(net[hub_idx], EntanglementCounterpart, i, ❓, ❓, 0; locked=false, assigned=true)
         isnothing(q) || push!(ent, i)
     end
     ent
@@ -38,7 +38,7 @@ end
 function ghz_project(net, S, ent)
     hub_idx = S + 1
 
-    pair_id(i) = query(net[hub_idx], EntanglementCounterpart, i, ❓, ❓).tag[4]
+    pair_id(i) = query(net[hub_idx], EntanglementCounterpart, i, ❓, ❓, 0).tag[4]
 
     # GHZ -> computational basis
 

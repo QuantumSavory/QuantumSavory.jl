@@ -93,8 +93,8 @@ protocol_log_context(prot::MySwapperProt) = (
     mb = messagebuffer(net, node)
     @yield querydelete_wait!(mb, :swap_request)
 
-    a = query(net[node], EntanglementCounterpart, alice, ❓, ❓)
-    b = query(net[node], EntanglementCounterpart, charlie, ❓, ❓)
+    a = query(net[node], EntanglementCounterpart, alice, ❓, ❓, 0)
+    b = query(net[node], EntanglementCounterpart, charlie, ❓, ❓, 0)
 
     @yield lock(a.slot) & lock(b.slot)
     # strictly speaking, we should be checking that

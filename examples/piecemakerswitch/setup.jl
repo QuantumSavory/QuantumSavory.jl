@@ -219,7 +219,7 @@ The piecemaker protocol generates multipartite entanglement by:
                 end
 
                 while true
-                    counterpart = querydelete!(net[1], EntanglementCounterpart, ❓, ❓, ❓)
+                    counterpart = querydelete!(net[1], EntanglementCounterpart, ❓, ❓, ❓, 0)
                     if !isnothing(counterpart)
                         slot, _, _ = counterpart
                         pair_id = counterpart.tag[4]
@@ -228,7 +228,7 @@ The piecemaker protocol generates multipartite entanglement by:
                         @yield lock(net[1][n+1]) & lock(net[1][slot.idx])
                         res = fusion(net[1][n+1], net[1][slot.idx])
                         unlock(net[1][n+1]); unlock(net[1][slot.idx])
-                        querydelete!(net[1 + slot.idx][1], EntanglementCounterpart, 1, slot.idx, pair_id)
+                        querydelete!(net[1 + slot.idx][1], EntanglementCounterpart, 1, slot.idx, pair_id, 0)
                         tag!(net[1 + slot.idx][1], Tag(:updateX, Int(res))) # communicate change to client node
                         counter += 1
                         @debug(

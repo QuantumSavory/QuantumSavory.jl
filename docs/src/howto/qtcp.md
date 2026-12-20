@@ -67,8 +67,9 @@ end
 
 The configured tag (here `EntanglementCounterpart`) is the interface between the two protocols.
 Every generated tag pair must contain
-`(remote_node, remote_slot, pair_id)` - the reciprocal
-tags in the pair must use the same pair ID.
+`(remote_node, remote_slot, pair_id, purifications_left)` - the reciprocal
+tags in the pair must use the same pair ID, and only pairs with
+`purifications_left == 0` are taken.
 The link controller treats these exact reciprocal tags as authoritative inventory
 metadata. It does not inspect the simulator's quantum-state internals. The producer
 and any metadata-tracking protocols are responsible for keeping the tags accurate.

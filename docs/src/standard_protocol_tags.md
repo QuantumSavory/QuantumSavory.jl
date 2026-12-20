@@ -53,13 +53,13 @@ protocols in `ProtocolZoo`.
 ### `EntanglementCounterpart`
 
 ```julia
-Tag(EntanglementCounterpart, remote_node, remote_slot, pair_id)
+Tag(EntanglementCounterpart, remote_node, remote_slot, pair_id, purifications_left)
 ```
 
 Storage location: register slots.
 
 Meaning: the local slot is entangled with `remote_node.remote_slot`, and the
-pair is identified by `pair_id`.
+pair is identified by `pair_id`. `purifications_left` counts the purifications still needed; `0` means ready for use.
 
 Protocol interface:
 
@@ -68,6 +68,8 @@ Protocol interface:
 - `SwapperProt` consumes two such tags at the swapping node and sends update
   messages to the former endpoints.
 - `EntanglementTracker` rewrites counterpart metadata after swap updates.
+- `PurifierProt` records the purification rule of its link and counts
+  `purifications_left` down on both ends after each successful purification.
 - `CutoffProt` queries it before deleting stale pairs and sending deletion
   notices.
 - `EntanglementConsumer` queries reciprocal counterparts when it consumes an
@@ -81,8 +83,8 @@ Protocol interface:
 Typical query:
 
 ```julia
-query(reg, EntanglementCounterpart, remote_node, W, W; assigned=true)
-query(slot, EntanglementCounterpart, remote_node, remote_slot, pair_id)
+query(reg, EntanglementCounterpart, remote_node, W, W, W; assigned=true)
+query(slot, EntanglementCounterpart, remote_node, remote_slot, pair_id, 0)
 ```
 
 If you create these tags manually, prefer a fresh id for a newly generated
@@ -90,8 +92,8 @@ pair:
 
 ```julia
 pair_id = fresh_entanglement_id()
-tag!(net[1][1], EntanglementCounterpart, 2, 1, pair_id)
-tag!(net[2][1], EntanglementCounterpart, 1, 1, pair_id)
+tag!(net[1][1], EntanglementCounterpart, 2, 1, pair_id, 0)
+tag!(net[2][1], EntanglementCounterpart, 1, 1, pair_id, 0)
 ```
 
 ### `EntanglementHistory`
@@ -187,6 +189,30 @@ Typical query:
 ```julia
 querydelete!(messagebuffer(net, node),
     EntanglementDelete, target_pair_id, W, W, node, W)
+```
+
+### `PurificationResult`
+
+```julia
+Tag(PurificationResult, pair_id, measurement)
+```
+
+Storage location: message buffers.
+
+Meaning: one end of a pair being purified reports its measurement result for the
+kept pair `pair_id` to the other end.
+
+Protocol interface:
+
+- `PurifierProt` sends one from each end after applying its half of the
+  purification circuit. Each end waits for the other end's result: if the results
+  agree, it decreases `purifications_left` of its kept qubit; otherwise it traces
+  the qubit out.
+
+Typical query:
+
+```julia
+querydelete!(messagebuffer(net, node), PurificationResult, pair_id, W)
 ```
 
 ## Entanglement IDs
@@ -410,6 +436,7 @@ EntanglementHistory
 EntanglementUpdateX
 EntanglementUpdateZ
 QuantumSavory.ProtocolZoo.EntanglementDelete
+PurificationResult
 SwitchRequest
 Flow
 QTCPPairBegin

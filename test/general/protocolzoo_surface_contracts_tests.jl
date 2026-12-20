@@ -19,7 +19,7 @@ end
     @testset "protocol tag values round-trip through Tag and show" begin
         assert_tag_surface_contract(
             EntanglementCounterpart(2, 3),
-            Tag(EntanglementCounterpart, 2, 3, NO_ENTANGLEMENT_ID),
+            Tag(EntanglementCounterpart, 2, 3, NO_ENTANGLEMENT_ID, 0),
             "Entangled to 2.3",
         )
         assert_tag_surface_contract(

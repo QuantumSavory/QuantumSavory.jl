@@ -29,6 +29,6 @@ net = RegisterNet([Register(2), Register(2)])
 # Test PurifierProt permits virtual edges
 @test permits_virtual_edge(PurifierProt) == true
 @test permits_virtual_edge(PurifierProt(net, 1, 2)) == true
-@test permits_virtual_edge(PurifierProt(get_time_tracker(net), 1, 2)) == true
+@test permits_virtual_edge(PurifierProt(get_time_tracker(net), net, 1, 2)) == true
 
 end
