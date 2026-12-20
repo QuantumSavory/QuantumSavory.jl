@@ -134,15 +134,18 @@ $TYPEDFIELDS
     remote_slot::Int
     "the identifier of the entangled pair"
     pair_id::EntanglementID
+    "how many more successful purifications the pair needs before it may be used (see [`PurifierProt`](@ref))"
+    purifications_left::Int = 0
 end
-EntanglementCounterpart(remote_node::Int, remote_slot::Int) = EntanglementCounterpart(remote_node, remote_slot, NO_ENTANGLEMENT_ID)
-Base.show(io::IO, tag::EntanglementCounterpart) = print(io, "Entangled to $(tag.remote_node).$(tag.remote_slot) with id $(tag.pair_id)")
-Tag(tag::EntanglementCounterpart) = Tag(EntanglementCounterpart, tag.remote_node, tag.remote_slot, tag.pair_id)
+EntanglementCounterpart(remote_node::Int, remote_slot::Int) = EntanglementCounterpart(remote_node, remote_slot, NO_ENTANGLEMENT_ID, 0)
+EntanglementCounterpart(remote_node::Int, remote_slot::Int, pair_id::EntanglementID) = EntanglementCounterpart(remote_node, remote_slot, pair_id, 0)
+Base.show(io::IO, tag::EntanglementCounterpart) = print(io, "Entangled to $(tag.remote_node).$(tag.remote_slot) with id $(tag.pair_id)", iszero(tag.purifications_left) ? "" : ", $(tag.purifications_left) purifications left")
+Tag(tag::EntanglementCounterpart) = Tag(EntanglementCounterpart, tag.remote_node, tag.remote_slot, tag.pair_id, tag.purifications_left)
 
 function _tag_entanglement_counterpart!(
     slot, remote_node, remote_slot, pair_id, prot::AbstractProtocol
 )
-    existing = query(slot, EntanglementCounterpart, ❓, ❓, ❓)
+    existing = query(slot, EntanglementCounterpart, ❓, ❓, ❓, ❓)
     if !isnothing(existing)
         @error(
             "Counterpart tag conflicts with an existing tag",
@@ -155,7 +158,12 @@ function _tag_entanglement_counterpart!(
             pair_id=pair_id,
         )
     end
-    tag!(slot, EntanglementCounterpart, remote_node, remote_slot, pair_id)
+
+    # purifications required on this link, recorded by `PurifierProt` as undirected edge metadata
+    link = get(prot.net.edge_metadata, minmax(slot.reg.netindex[], remote_node), nothing)
+    left = isnothing(link) ? 0 : get(link, :purifications_required, 0)
+
+    tag!(slot, EntanglementCounterpart, remote_node, remote_slot, pair_id, left)
 end
 
 """
@@ -376,7 +384,7 @@ EntanglerProt(net::RegisterNet, nodeA::Int, nodeB::Int; kwargs...) = EntanglerPr
         tagtype = prot.tag
         isentangled = !isnothing(tagtype) && (
             tagtype === EntanglementCounterpart ?
-            !isnothing(query(regA, tagtype::DataType, prot.nodeB, ❓, ❓; assigned=true)) :
+            !isnothing(query(regA, tagtype::DataType, prot.nodeB, ❓, ❓, ❓; assigned=true)) :
             !isnothing(query(regA, tagtype::DataType, prot.nodeB, ❓; assigned=true))
         )
         margin = isentangled ? prot.margin : prot.hardmargin
@@ -549,7 +557,7 @@ EntanglementTracker(net::RegisterNet, node::Int) = EntanglementTracker(get_time_
                 # The physical slot lock is only needed when we may mutate the live qubit.
                 # If no matching counterpart tag is present, fall through to the history
                 # metadata path without waiting behind unrelated reuse of an empty slot.
-                counterpart = query(localslot, EntanglementCounterpart, pastremotenode, pastremoteslotid, target_pair_id)
+                counterpart = query(localslot, EntanglementCounterpart, pastremotenode, pastremoteslotid, target_pair_id, ❓)
                 if !isnothing(counterpart)
                     @debug(
                         "Requested a slot lock",
@@ -568,7 +576,7 @@ EntanglementTracker(net::RegisterNet, node::Int) = EntanglementTracker(get_time_
                         slot=localslotid,
                         pair_id=target_pair_id,
                     )
-                    counterpart = querydelete!(localslot, EntanglementCounterpart, pastremotenode, pastremoteslotid, target_pair_id)
+                    counterpart = querydelete!(localslot, EntanglementCounterpart, pastremotenode, pastremoteslotid, target_pair_id, ❓)
                     if !isnothing(counterpart)
                         if !isassigned(localslot)
                             unlock(localslot)
@@ -768,7 +776,7 @@ permits_virtual_edge(::Type{EntanglementConsumer}) = true
     while true
         use_pair_id = prot.tag === EntanglementCounterpart
         query1 = if use_pair_id
-            query(regA, prot.tag, prot.nodeB, ❓, ❓; locked=false, assigned=true)
+            query(regA, prot.tag, prot.nodeB, ❓, ❓, 0; locked=false, assigned=true)
         else
             query(regA, prot.tag, prot.nodeB, ❓; locked=false, assigned=true)
         end # TODO Need a `querydelete!` dispatch on `Register` rather than using `query` here followed by `untag!` below
@@ -800,7 +808,7 @@ permits_virtual_edge(::Type{EntanglementConsumer}) = true
         else
             pair_id = use_pair_id ? query1.tag[4] : nothing
             query2 = if use_pair_id
-                query(regB, prot.tag, prot.nodeA, query1.slot.idx, pair_id; locked=false, assigned=true)
+                query(regB, prot.tag, prot.nodeA, query1.slot.idx, pair_id, 0; locked=false, assigned=true)
             else
                 query(regB, prot.tag, prot.nodeA, query1.slot.idx; locked=false, assigned=true)
             end
@@ -838,12 +846,12 @@ permits_virtual_edge(::Type{EntanglementConsumer}) = true
         # Re-query under lock and require reciprocal pair IDs. The slot tuple is
         # routing metadata; `pair_id` is the actual entangled-pair identity.
         query1 = if use_pair_id
-            query(q1, prot.tag, prot.nodeB, q2.idx, pair_id; locked=true, assigned=true)
+            query(q1, prot.tag, prot.nodeB, q2.idx, pair_id, 0; locked=true, assigned=true)
         else
             query(q1, prot.tag, prot.nodeB, q2.idx; locked=true, assigned=true)
         end
         query2 = if use_pair_id
-            query(q2, prot.tag, prot.nodeA, q1.idx, pair_id; locked=true, assigned=true)
+            query(q2, prot.tag, prot.nodeA, q1.idx, pair_id, 0; locked=true, assigned=true)
         else
             query(q2, prot.tag, prot.nodeA, q1.idx; locked=true, assigned=true)
         end

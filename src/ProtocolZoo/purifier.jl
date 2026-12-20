@@ -37,13 +37,17 @@ $TYPEDFIELDS
     circuitA::AbstractCircuit = Purify2to1Node()
     """the per-node purification circuit applied at `nodeB`"""
     circuitB::AbstractCircuit = Purify2to1Node()
+    """how many successful purifications every pair on this link needs before other protocols may use it"""
+    required::Int = 1
 
-    function PurifierProt(sim, net, nodeA, nodeB, local_busy_time_pre, local_busy_time_post, retry_lock_time, rounds, circuitA, circuitB)
+    function PurifierProt(sim, net, nodeA, nodeB, local_busy_time_pre, local_busy_time_post, retry_lock_time, rounds, circuitA, circuitB, required)
         @domain local_busy_time_pre ≥ 0
         @domain local_busy_time_post ≥ 0
         @domain isnothing(retry_lock_time) || retry_lock_time > 0
         @domain rounds == -1 || rounds ≥ 0
-        return new(sim, net, nodeA, nodeB, local_busy_time_pre, local_busy_time_post, retry_lock_time, rounds, circuitA, circuitB)
+        @domain required ≥ 1
+        net[(nodeA, nodeB), :purifications_required] = required
+        return new(sim, net, nodeA, nodeB, local_busy_time_pre, local_busy_time_post, retry_lock_time, rounds, circuitA, circuitB, required)
     end
 end
 
@@ -54,7 +58,7 @@ end
 @resumable function (prot::PurifierProt)()
     round = 1
     while prot.rounds == -1 || round <= prot.rounds
-        pairs = queryall(prot.net[prot.nodeA], EntanglementCounterpart, prot.nodeB, ❓, ❓; locked=false, assigned=true, filo=false)
+        pairs = queryall(prot.net[prot.nodeA], EntanglementCounterpart, prot.nodeB, ❓, ❓, ❓; locked=false, assigned=true, filo=false)
         if length(pairs) < 2
             if isnothing(prot.retry_lock_time)
                 @debug "PurifierProt between $(prot.nodeA) and $(prot.nodeB)|round $(round): Failed to find enough entangled pairs \n between waiting for changes to tags..."
@@ -82,7 +86,7 @@ end
 
         # The sacrificed pair is measured locally, so both nodes drop it right away
         untag!(sacA, pairs[2].id)
-        untag!(sacB, query(sacB, EntanglementCounterpart, prot.nodeA, sacA.idx, sacid).id)
+        untag!(sacB, query(sacB, EntanglementCounterpart, prot.nodeA, sacA.idx, sacid, ❓).id)
 
         if success
             @debug "PurifierProt between $(prot.nodeA) and $(prot.nodeB)|round $(round): Successfully purified entangled pair"
