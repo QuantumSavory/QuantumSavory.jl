@@ -76,7 +76,7 @@ end
             end
         end
         @yield lock(slot)
-        info = query(slot, EntanglementCounterpart, ❓, ❓, ❓)
+        info = query(slot, EntanglementCounterpart, ❓, ❓, ❓, ❓)
         sim_time = now(sim)::Float64
         if isnothing(info) || sim_time - info.time < prot.retention_time
             empty_query = true

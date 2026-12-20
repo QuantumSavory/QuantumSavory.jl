@@ -16,16 +16,16 @@ using ResumableFunctions
 
     initialize!((net[1][1], qlow), bell)
     initialize!((qhigh, net[3][1]), bell)
-    tag!(net[1][1], EntanglementCounterpart, 2, 1, left_pair_id)
-    tag!(qlow, EntanglementCounterpart, 1, 1, left_pair_id)
-    tag!(qhigh, EntanglementCounterpart, 3, 1, right_pair_id)
-    tag!(net[3][1], EntanglementCounterpart, 2, 2, right_pair_id)
+    tag!(net[1][1], EntanglementCounterpart, 2, 1, left_pair_id, 0)
+    tag!(qlow, EntanglementCounterpart, 1, 1, left_pair_id, 0)
+    tag!(qhigh, EntanglementCounterpart, 3, 1, right_pair_id, 0)
+    tag!(net[3][1], EntanglementCounterpart, 2, 2, right_pair_id, 0)
 
     selected_lock_taken = Ref(false)
     selected_tag_deleted = Ref(false)
 
     @resumable function delete_selected_tag(sim)
-        deleted = querydelete!(qlow, EntanglementCounterpart, 1, 1, left_pair_id)
+        deleted = querydelete!(qlow, EntanglementCounterpart, 1, 1, left_pair_id, 0)
         selected_tag_deleted[] = !isnothing(deleted)
         @yield timeout(sim, 1.0)
         unlock(qlow)
@@ -55,8 +55,8 @@ using ResumableFunctions
     @test selected_tag_deleted[]
     @test !islocked(qlow)
     @test !islocked(qhigh)
-    @test isnothing(query(qlow, EntanglementCounterpart, 1, 1, left_pair_id))
-    @test !isnothing(query(qhigh, EntanglementCounterpart, 3, 1, right_pair_id))
+    @test isnothing(query(qlow, EntanglementCounterpart, 1, 1, left_pair_id, ❓))
+    @test !isnothing(query(qhigh, EntanglementCounterpart, 3, 1, right_pair_id, 0))
     @test isempty(queryall(qlow, EntanglementHistory, ❓, ❓, ❓, ❓, ❓, ❓, ❓))
     @test isempty(queryall(qhigh, EntanglementHistory, ❓, ❓, ❓, ❓, ❓, ❓, ❓))
 end

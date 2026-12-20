@@ -32,7 +32,7 @@ end
     net = RegisterNet([Register(1), Register(1)])
     sim = get_time_tracker(net)
 
-    tag!(net[1][1], EntanglementCounterpart, 9, 1, 101)
+    tag!(net[1][1], EntanglementCounterpart, 9, 1, 101, 0)
     entangler = EntanglerProt(sim, net, 1, 2;
         success_prob = 1.0,
         attempts = 1,
@@ -57,8 +57,8 @@ end
     slot = net[1][1]
 
     initialize!(slot)
-    tag!(slot, EntanglementCounterpart, 2, 1, 101)
-    tag!(slot, EntanglementCounterpart, 4, 1, 404)
+    tag!(slot, EntanglementCounterpart, 2, 1, 101, 0)
+    tag!(slot, EntanglementCounterpart, 4, 1, 404, 0)
     put!(messagebuffer(net, 1), Tag(EntanglementUpdateX, 101, 202, 2, 1, 1, 3, 1, 1))
 
     record = capture_invariant_record() do
@@ -77,8 +77,8 @@ end
     slot = net[2][1]
 
     initialize!(slot)
-    tag!(slot, EntanglementCounterpart, 1, 1, 101)
-    tag!(slot, EntanglementCounterpart, 3, 1, 202)
+    tag!(slot, EntanglementCounterpart, 1, 1, 101, 0)
+    tag!(slot, EntanglementCounterpart, 3, 1, 202, 0)
 
     swapper = SwapperProt(sim, net, 2;
         nodeL = <(2),

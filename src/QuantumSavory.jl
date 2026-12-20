@@ -16,7 +16,6 @@ using IterTools
 import LinearAlgebra
 using LinearAlgebra: tr, mul!, eigvals, eigvecs, norm, normalize, det
 import Random
-using Random: randperm
 using Graphs
 import ConcurrentSim
 using ConcurrentSim: Environment, Simulation, Store, DelayQueue, Resource,

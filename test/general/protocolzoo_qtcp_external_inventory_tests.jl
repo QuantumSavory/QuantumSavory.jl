@@ -25,14 +25,14 @@ function generate_inventory_pair!(
     run(sim, now(sim) + 0.2)
 
     pair_id = fresh_entanglement_id()
-    tag!(net[1][slot_a], tag, 2, slot_b, pair_id)
-    tag!(net[2][slot_b], tag, 1, slot_a, pair_id)
+    tag!(net[1][slot_a], tag, 2, slot_b, pair_id, 0)
+    tag!(net[2][slot_b], tag, 1, slot_a, pair_id, 0)
     return nothing
 end
 
 function inventory_tag(net, node, slot, remote_node, remote_slot, tag)
     return query(
-        net[node][slot], tag, remote_node, remote_slot, ❓; assigned=true
+        net[node][slot], tag, remote_node, remote_slot, ❓, ❓; assigned=true
     )
 end
 
@@ -231,7 +231,7 @@ end
         untag!(net[2][2], mismatched_b.id)
         wrong_pair_id = mismatched_a.tag[4] == 1 ? 2 : 1
         wrong_b_id = tag!(
-            net[2][2], EntanglementCounterpart, 1, 2, wrong_pair_id
+            net[2][2], EntanglementCounterpart, 1, 2, wrong_pair_id, 0
         )
 
         @process LinkController(net, 1, 2; tag=EntanglementCounterpart)()
@@ -251,19 +251,19 @@ end
             net[1][3], asymmetric_a.tag; assigned=true
         ).id == asymmetric_a.id
         @test isempty(queryall(
-            net[2][3], EntanglementCounterpart, 1, 3, ❓
+            net[2][3], EntanglementCounterpart, 1, 3, ❓, ❓
         ))
         @test query(
             net[1][2], mismatched_a.tag; assigned=true
         ).id == mismatched_a.id
         @test query(
-            net[2][2], EntanglementCounterpart, 1, 2, wrong_pair_id;
+            net[2][2], EntanglementCounterpart, 1, 2, wrong_pair_id, 0;
             assigned=true
         ).id == wrong_b_id
         @test all(!islocked(net[node][slot]) for node in 1:2 for slot in 1:4)
     end
 
-    @testset "two-argument tags are not inventory" begin
+    @testset "two- and three-argument tags are not inventory" begin
         net = RegisterNet([Register(2), Register(2)])
         sim = get_time_tracker(net)
         entangler = EntanglerProt(
@@ -283,6 +283,10 @@ end
 
         legacy_a_id = tag!(net[1][1], QTCPExternalInventoryTag, 2, 1)
         legacy_b_id = tag!(net[2][1], QTCPExternalInventoryTag, 1, 1)
+        
+        legacy_pair_id = fresh_entanglement_id()
+        legacy3_a_id = tag!(net[1][1], QTCPExternalInventoryTag, 2, 1, legacy_pair_id)
+        legacy3_b_id = tag!(net[2][1], QTCPExternalInventoryTag, 1, 1, legacy_pair_id)
 
         controller = LinkController(
             net, 1, 2; tag=QTCPExternalInventoryTag
@@ -296,8 +300,8 @@ end
         @test isnothing(only(controller._log).sojourn_time)
 
         pair_id = fresh_entanglement_id()
-        tag!(net[1][1], QTCPExternalInventoryTag, 2, 1, pair_id)
-        tag!(net[2][1], QTCPExternalInventoryTag, 1, 1, pair_id)
+        tag!(net[1][1], QTCPExternalInventoryTag, 2, 1, pair_id, 0)
+        tag!(net[2][1], QTCPExternalInventoryTag, 1, 1, pair_id, 0)
         run(sim, now(sim) + 0.1)
 
         @test query(messagebuffer(net, 1), LinkLevelReply, 45, 1, 1) !==
@@ -308,6 +312,12 @@ end
         @test query(
             net[2][1], QTCPExternalInventoryTag, 1, 1
         ).id == legacy_b_id
+        @test query(
+            net[1][1], QTCPExternalInventoryTag, 2, 1, legacy_pair_id
+        ).id == legacy3_a_id
+        @test query(
+            net[2][1], QTCPExternalInventoryTag, 1, 1, legacy_pair_id
+        ).id == legacy3_b_id
         @test isassigned(net[1][1])
         @test isassigned(net[2][1])
         @test all(!islocked(net[node][slot]) for node in 1:2 for slot in 1:2)

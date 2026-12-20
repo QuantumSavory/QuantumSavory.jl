@@ -98,8 +98,8 @@ for i in 1:30, n in 2:30
     end
     run(sim, 200)
 
-    q1 = query(net[1], EntanglementCounterpart, n, ❓, ❓)
-    q2 = isnothing(q1) ? nothing : query(net[n], EntanglementCounterpart, 1, q1.slot.idx, q1.tag[4])
+    q1 = query(net[1], EntanglementCounterpart, n, ❓, ❓, 0)
+    q2 = isnothing(q1) ? nothing : query(net[n], EntanglementCounterpart, 1, q1.slot.idx, q1.tag[4], 0)
     @test q1.tag[2] == n
     @test q2.tag[2] == 1
     @test observable((q1.slot, q2.slot), Z⊗Z) ≈ 1

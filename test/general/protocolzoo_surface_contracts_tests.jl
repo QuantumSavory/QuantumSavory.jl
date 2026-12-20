@@ -19,7 +19,7 @@ end
     @testset "protocol tag values round-trip through Tag and show" begin
         assert_tag_surface_contract(
             EntanglementCounterpart(2, 3),
-            Tag(EntanglementCounterpart, 2, 3, NO_ENTANGLEMENT_ID),
+            Tag(EntanglementCounterpart, 2, 3, NO_ENTANGLEMENT_ID, 0),
             "Entangled to 2.3",
         )
         assert_tag_surface_contract(
@@ -41,6 +41,11 @@ end
             EntanglementDelete(2, 3, 4, 5),
             Tag(EntanglementDelete, NO_ENTANGLEMENT_ID, 2, 3, 4, 5),
             "Deleted pair",
+        )
+        assert_tag_surface_contract(
+            PurificationResult(7, 1),
+            Tag(PurificationResult, 7, 1),
+            "Purification result 1 for pair 7",
         )
     end
 
