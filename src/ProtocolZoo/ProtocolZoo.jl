@@ -21,7 +21,7 @@ export
     EntanglerProt, SwapperProt, EntanglementTracker, EntanglementConsumer, CutoffProt, PurifierProt,
     protocol_log_context,
     # tags
-    EntanglementCounterpart, EntanglementHistory, EntanglementUpdateX, EntanglementUpdateZ,
+    EntanglementCounterpart, EntanglementHistory, EntanglementUpdateX, EntanglementUpdateZ, PurificationResult,
     EntanglementID, NO_ENTANGLEMENT_ID, fresh_entanglement_id, combine_entanglement_ids,
     # from Switches
     SimpleSwitchDiscreteProt, SwitchRequest,
