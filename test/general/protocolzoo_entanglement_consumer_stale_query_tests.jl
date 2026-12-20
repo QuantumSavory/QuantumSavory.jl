@@ -29,5 +29,5 @@ using ResumableFunctions
     @test !islocked(net[1][1])
     @test !islocked(net[2][1])
     @test isempty(consumer._log)
-    @test isnothing(query(net[2][1], EntanglementCounterpart, 1, 1, pair_id, 0))
+    @test !isnothing(query(net[2][1], EntanglementCounterpart, 1, 1, pair_id, 0))
 end

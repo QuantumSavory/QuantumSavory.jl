@@ -42,6 +42,11 @@ end
             Tag(EntanglementDelete, NO_ENTANGLEMENT_ID, 2, 3, 4, 5),
             "Deleted pair",
         )
+        assert_tag_surface_contract(
+            PurificationResult(7, 1),
+            Tag(PurificationResult, 7, 1),
+            "Purification result 1 for pair 7",
+        )
     end
 
     @testset "QTCP control messages preserve their human-readable metadata" begin
