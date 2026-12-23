@@ -61,16 +61,22 @@ $TYPEDFIELDS
     rounds::Int = -1
     """what is the oldest a qubit should be to be picked for a swap (to avoid swapping with qubits that are about to be deleted, the agelimit should be shorter than the retention time of the cutoff protocol) (`nothing` for no limit) -- you probably want to use [`CutoffProt`](@ref) if you have an agelimit"""
     agelimit::Union{Float64,Nothing} = nothing
+    """success probability of the swap; on failure, both pairs are discarded"""
+    success_prob::Float64 = 1.0
     """maximum number of history tags to retain per slot in FIFO order (`nothing` for unbounded retention)"""
     max_history_per_slot::Union{Int,Nothing} = 3
+    """maximum number of deletion tags, left by failed swaps, to retain per slot in FIFO order (`nothing` for unbounded retention)"""
+    max_delete_per_slot::Union{Int,Nothing} = 3
 
-    function SwapperProt(sim, net, node, chooseslots, nodeL, nodeH, chooseL, chooseH, local_busy_time, retry_lock_time, rounds, agelimit, max_history_per_slot)
+    function SwapperProt(sim, net, node, chooseslots, nodeL, nodeH, chooseL, chooseH, local_busy_time, retry_lock_time, rounds, agelimit, success_prob, max_history_per_slot, max_delete_per_slot)
         @domain local_busy_time ≥ 0
         @domain isnothing(retry_lock_time) || retry_lock_time > 0
         @domain rounds == -1 || rounds ≥ 0
         @domain isnothing(agelimit) || agelimit ≥ 0
+        @domain 0 ≤ success_prob ≤ 1
         @domain isnothing(max_history_per_slot) || max_history_per_slot ≥ 0
-        return new(sim, net, node, chooseslots, nodeL, nodeH, chooseL, chooseH, local_busy_time, retry_lock_time, rounds, agelimit, max_history_per_slot)
+        @domain isnothing(max_delete_per_slot) || max_delete_per_slot ≥ 0
+        return new(sim, net, node, chooseslots, nodeL, nodeH, chooseL, chooseH, local_busy_time, retry_lock_time, rounds, agelimit, success_prob, max_history_per_slot, max_delete_per_slot)
     end
 end
 
@@ -86,6 +92,27 @@ function SwapperProt(sim::Simulation, net::RegisterNet, node::Int; kwargs...)
 end
 
 SwapperProt(net::RegisterNet, node::Int; kwargs...) = SwapperProt(get_time_tracker(net), net, node; kwargs...)
+
+function _discard_after_failed_swap!(prot::SwapperProt, q::RegRef, current::QueryOnRegResult, tag)
+    untag!(q, current.id)
+    traceout!(q)
+    msg = Tag(EntanglementDelete, tag[4], prot.node, q.idx, tag[2], tag[3])
+    tag!(q, msg)
+    _enforce_delete_cap!(q, prot.node, prot.max_delete_per_slot)
+    put!(channel(prot.net, prot.node=>tag[2]; permit_forward=true), msg)
+    @debug(
+        "Sent an entanglement deletion after a failed swap",
+        _group=LOG_GROUPS.protocol,
+        event=:deletion_message_sent,
+        protocol_log_context(prot)...,
+        src_slot=q.idx,
+        dst_node=tag[2],
+        dst_slot=tag[3],
+        message_type=:EntanglementDelete,
+        pair_id=tag[4],
+    )
+    return nothing
+end
 
 function _enforce_history_cap!(slot::RegRef, max_history_per_slot::Union{Int,Nothing})
     isnothing(max_history_per_slot) && return nothing
@@ -163,6 +190,15 @@ end
         end
         current1 = current1_::QueryOnRegResult
         current2 = current2_::QueryOnRegResult
+
+        if rand() ≥ prot.success_prob
+            _discard_after_failed_swap!(prot, q1, current1, tag1)
+            _discard_after_failed_swap!(prot, q2, current2, tag2)
+            @yield timeout(prot.sim, prot.local_busy_time)
+            unlock(q1)
+            unlock(q2)
+            continue
+        end
 
         untag!(q1, current1.id)
         # store a history of whom we were entangled to: remote_node_idx, remote_slot_idx, remote_swapnode_idx, remote_swapslot_idx, local_swap_idx, local_chunk_id, swapped_chunk_id
