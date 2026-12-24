@@ -30,6 +30,9 @@ $TYPEDEF
 
 A protocol, running at a given node, that finds swappable entangled pairs and performs the swap.
 
+The swap succeeds with probability `success_prob`. On failure, both pairs are discarded and their remote ends
+are notified with `EntanglementDelete` messages.
+
 Consider setting an `agelimit` on qubits
 and using it together with the cutoff protocol, [`CutoffProt`](@ref),
 which deletes qubits that are about to go past their cutoff/retention time.

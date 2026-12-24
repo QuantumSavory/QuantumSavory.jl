@@ -256,13 +256,13 @@ Tag(tag::EntanglementUpdateZ) = Tag(EntanglementUpdateZ, tag.target_pair_id, tag
 """
 $TYPEDEF
 
-This tag arrives as a message from a remote node's Cutoff Protocol to which the current node was entangled,
-to update the classical metadata of the entangled slot and empty it.
+This tag arrives as a message from a remote node's Cutoff Protocol, or from its Swapper Protocol after a failed swap,
+to which the current node was entangled, to update the classical metadata of the entangled slot and empty it.
 It is also stored at a node to handle incoming `EntanglementUpdate` and `EntanglementDelete` messages.
 
 $TYPEDFIELDS
 
-See also: [`CutoffProt`](@ref)
+See also: [`CutoffProt`](@ref), [`SwapperProt`](@ref)
 """
 @kwdef struct EntanglementDelete <: AbstractTag
     "the pair id targeted by this deletion"
