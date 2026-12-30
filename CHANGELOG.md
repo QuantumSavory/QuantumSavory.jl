@@ -1,5 +1,9 @@
 # News
 
+## UNRELEASED
+
+- `SwapperProt` takes a `success_prob`, the probability that a swap succeeds. A failed swap discards both pairs and notifies their remote ends with `EntanglementDelete` messages, which are capped per slot by the new `max_delete_per_slot`.
+
 ## v0.8.1 - 2026-09-25
 
 - **(fix)** edge case missed wakeup in `onchange(::MessageBuffer)` 

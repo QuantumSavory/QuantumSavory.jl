@@ -104,7 +104,9 @@ end
         retry_lock_time=nothing,
         rounds=0,
         agelimit=0.0,
+        success_prob=0.0,
         max_history_per_slot=0,
+        max_delete_per_slot=0,
     ) isa SwapperProt
     for invalid in (-1.0, NaN)
         test_domain_error(
@@ -134,10 +136,24 @@ end
             invalid,
         )
     end
+    for invalid in (-0.1, 1.1, NaN)
+        test_domain_error(
+            () -> SwapperProt(net, 1; success_prob=invalid),
+            :success_prob,
+            invalid,
+        )
+    end
     for invalid in (-1, NaN)
         test_domain_error(
             () -> SwapperProt(net, 1; max_history_per_slot=invalid),
             :max_history_per_slot,
+            invalid,
+        )
+    end
+    for invalid in (-1, NaN)
+        test_domain_error(
+            () -> SwapperProt(net, 1; max_delete_per_slot=invalid),
+            :max_delete_per_slot,
             invalid,
         )
     end

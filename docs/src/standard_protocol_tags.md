@@ -177,6 +177,8 @@ must clear matching metadata and trace out the corresponding qubit.
 Protocol interface:
 
 - `CutoffProt` sends deletion messages after it removes stale entanglement.
+- `SwapperProt` sends deletion messages for both pairs of a failed swap (see
+  its `success_prob`).
 - `EntanglementTracker` consumes deletion messages and forwards or stores them
   when swaps have changed the endpoint metadata.
 - `SwapperProt` and cleanup logic rely on this tag to avoid leaving stale
