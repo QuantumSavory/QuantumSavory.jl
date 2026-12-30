@@ -1,7 +1,8 @@
 using Test
+using LinearAlgebra
 using QuantumSavory
 using QuantumSavory.CircuitZoo
-using QuantumSavory.CircuitZoo: EntanglementSwap, Purify2to1, Purify3to1, Purify3to1Node, Purify2to1Node, PurifyStringent, StringentHead, StringentBody, PurifyExpedient, PurifyStringentNode, PurifyExpedient
+using QuantumSavory.CircuitZoo: StringentHead, StringentBody
 include("setup_circuitzoo_purification.jl")
 
 # A maximally mixed Bell pair is the uniform mixture of these four trajectories.
@@ -96,6 +97,40 @@ end
                 end
             end
         end
+    end
+end
+
+@testset "Circuit Zoo Purification - DEJMPS - Fidelity" begin
+    # Bell-diagonal input ρ = A|Φ⁺⟩⟨Φ⁺| + B|Ψ⁻⟩⟨Ψ⁻| + C|Ψ⁺⟩⟨Ψ⁺| + D|Φ⁻⟩⟨Φ⁻|.
+    Φ⁺, Φ⁻, Ψ⁺, Ψ⁻ = StabilizerState.(("XX ZZ", "-XX ZZ", "XX -ZZ", "-XX -ZZ"))
+    belldiagonal(A, B, C, D) = A*projector(Φ⁺) + B*projector(Ψ⁻) + C*projector(Ψ⁺) + D*projector(Φ⁻)
+    bellcoeffs(r) = map(b -> real(observable(r[1:2], projector(b))), (Φ⁺, Ψ⁻, Ψ⁺, Φ⁻))
+
+    # Surviving bell-diagonal coefficients on success (probability N = (A+B)² + (C+D)²)
+    function dejmps_theory(A, B, C, D)
+        N = (A+B)^2 + (C+D)^2
+        return ((A^2+B^2)/N, 2C*D/N, (C^2+D^2)/N, 2A*B/N)
+    end
+
+    # Random Bell-diagonal pairs
+    for _ in 1:10
+        coeffs = Tuple(normalize(rand(4), 1))
+        noisy_pair = belldiagonal(coeffs...)
+
+        # success is probabilistic (N ≥ 1/2), so P(fail) ≤ 2⁻¹⁰⁰
+        succeeded = false
+        for _ in 1:100
+            r = Register(4)
+            initialize!(r[1:2], noisy_pair)
+            initialize!(r[3:4], noisy_pair)
+
+            if PurifyDEJMPS()(r[1], r[2], r[3], r[4])
+                @test all(bellcoeffs(r) .≈ dejmps_theory(coeffs...))
+                succeeded = true
+                break
+            end
+        end
+        @test succeeded
     end
 end
 

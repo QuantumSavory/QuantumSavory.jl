@@ -6,6 +6,7 @@ using DocStringExtensions
 export EntanglementSwap, LocalEntanglementSwap,
     Purify2to1, Purify2to1Node, Purify3to1, Purify3to1Node,
     PurifyStringent, PurifyStringentNode, PurifyExpedient, PurifyExpedientNode,
+    PurifyDEJMPS, PurifyDEJMPSNodeL, PurifyDEJMPSNodeR,
     SDDecode, SDEncode, Fusion
 
 abstract type AbstractCircuit end
@@ -858,6 +859,126 @@ function (circuit::PurifyExpedientNode)(purified,sacrificed...)
     d = stringentBody_Z(purified, sacrificed[8:10]...)
 
     [a..., b..., c..., d...]
+end
+
+"""
+$TYPEDEF
+
+A purification circuit implementing the DEJMPS scheme, which sacrifices an 
+entangled Bell pair to purify another one.
+
+This circuit applies X rotations, bilateral CNOTs, and projective measurements 
+in the Z basis on the sacrificial pair. 
+The sacrificial qubits are removed from the register.
+
+If both measurement outcomes agree, the protocol succeeds and the purified pair 
+is retained. Otherwise, all qubits are discarded.
+
+```jldoctest
+julia> a = Register(2)
+       b = Register(2)
+       bell = (Z₁⊗Z₁+Z₂⊗Z₂)/√2
+       initialize!((a[1], b[1]), bell)
+       initialize!((a[2], b[2]), bell);
+
+julia> PurifyDEJMPS()(a[1], b[1], a[2], b[2])
+true
+```
+
+See also: [`PurifyDEJMPSNodeL`](@ref), [`PurifyDEJMPSNodeR`](@ref), [`Purify2to1`](@ref), [PhysRevLett.77.2818](@cite)
+"""
+struct PurifyDEJMPS <: AbstractCircuit
+end
+
+inputqubits(circuit::PurifyDEJMPS) = 4
+
+function (circuit::PurifyDEJMPS)(purifiedL, purifiedR, sacrificedL, sacrificedR)
+    measa = PurifyDEJMPSNodeL()(purifiedL, sacrificedL)
+    measb = PurifyDEJMPSNodeR()(purifiedR, sacrificedR)
+    success = measa == measb
+    if !success
+        traceout!(purifiedL)
+        traceout!(purifiedR)
+    end
+    success
+end
+
+"""
+$TYPEDEF
+
+A purification circuit implementing the DEJMPS scheme, which sacrifices an 
+entangled Bell pair to purify another one.
+
+This is only the "left half" of the full purification circuit - the local gates to
+be applied on the left network node. For a complete purification circuit, you need
+to apply the [`PurifyDEJMPSNodeR`](@ref) circuit to the right node as well.
+Alternatively, you can use the complete [`PurifyDEJMPS`](@ref) circuit.
+
+This circuit returns the measurement result (as an integer index among the 
+possible Z-basis states)
+
+```jldoctest
+julia> a = Register(2)
+       b = Register(2)
+       bell = (Z₁⊗Z₁+Z₂⊗Z₂)/√2
+       initialize!((a[1], b[1]), bell)
+       initialize!((a[2], b[2]), bell);
+
+julia> PurifyDEJMPSNodeL()(a[1], a[2]) == PurifyDEJMPSNodeR()(b[1], b[2])
+true
+```
+"""
+struct PurifyDEJMPSNodeL <: AbstractCircuit
+end
+
+inputqubits(circuit::PurifyDEJMPSNodeL) = 2
+
+function (circuit::PurifyDEJMPSNodeL)(purifiedL, sacrificedL)
+    apply!(purifiedL, (I - im*X)/√2)
+    apply!(sacrificedL, (I - im*X)/√2)
+
+    apply!((purifiedL, sacrificedL), CNOT)
+
+    return project_traceout!(sacrificedL, σᶻ)
+end
+
+"""
+$TYPEDEF
+
+A purification circuit implementing the DEJMPS scheme, which sacrifices an 
+entangled Bell pair to purify another one.
+
+This is only the "right half" of the full purification circuit - the local gates to
+be applied on the right network node. For a complete purification circuit, you need
+to apply the [`PurifyDEJMPSNodeL`](@ref) circuit to the left node as well.
+Alternatively, you can use the complete [`PurifyDEJMPS`](@ref) circuit.
+
+This circuit returns the measurement result (as an integer index among the 
+possible Z-basis states)
+
+```jldoctest
+julia> a = Register(2)
+       b = Register(2)
+       bell = (Z₁⊗Z₁+Z₂⊗Z₂)/√2
+       initialize!((a[1], b[1]), bell)
+       initialize!((a[2], b[2]), bell);
+
+julia> PurifyDEJMPSNodeL()(a[1], a[2]) == PurifyDEJMPSNodeR()(b[1], b[2])
+true
+```
+"""
+struct PurifyDEJMPSNodeR <: AbstractCircuit
+end
+
+inputqubits(circuit::PurifyDEJMPSNodeR) = 2
+
+function (circuit::PurifyDEJMPSNodeR)(purifiedR, sacrificedR)
+    apply!(purifiedR, (I + im*X)/√2)
+    apply!(sacrificedR, (I + im*X)/√2)
+
+    apply!((purifiedR, sacrificedR), CNOT)
+
+    return project_traceout!(sacrificedR, σᶻ)
 end
 
 """
