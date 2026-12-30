@@ -8,7 +8,7 @@ Marker supertype for named tag heads used by QuantumSavory protocols.
 
 `AbstractTag` describes the type stored at the head of a typed [`Tag`](@ref),
 such as `EntanglementCounterpart` in
-`Tag(EntanglementCounterpart, remote_node, remote_slot, pair_id)`. It does not
+`Tag(EntanglementCounterpart, remote_node, remote_slot, pair_id, purifications_left)`. It does not
 replace the `Tag` sum type itself. Generic `Tag(::DataType, ...)` construction
 and querying remain available for types that do not subtype `AbstractTag`.
 

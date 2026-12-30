@@ -1,5 +1,17 @@
 # News
 
+## Unreleased
+
+- New `PurifierProt`: purifies pairs between any two nodes (neighbors or links made by swaps),
+  `required` times per pair, with a configurable circuit (default `Purify2to1Node`).
+  Swappers and consumers only use pairs once `purifications_left` reaches `0`.
+- **(breaking)** `EntanglementCounterpart` has a fourth field, `purifications_left`.
+  Queries written for the old three-value shape match nothing; add `❓` for the new
+  field, or `0` to only take pairs that are ready for use.
+- **(breaking)** QTCP `LinkController` external inventory tags of any type must now have the
+  shape `(remote_node, remote_slot, pair_id, purifications_left)`; only pairs at `0` are used.
+  Three-value custom inventory tags are no longer matched.
+
 ## v0.8.1 - 2026-09-25
 
 - **(fix)** edge case missed wakeup in `onchange(::MessageBuffer)` 

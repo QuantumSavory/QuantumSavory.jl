@@ -12,7 +12,7 @@ No error correcting codes are employed and establishing of a link is a probabili
 
 !!! info "A lower-level version is also available"
     Compared to [the lower-level implementation](@ref First-Generation-Quantum-Repeater),
-    the code here is drastically shorter because the entangler and swapper are provided as
+    the code here is drastically shorter because the entangler, swapper, and purifier are provided as
     ready-made reusable protocols.
     If you want to understand what is happening inside these protocols, or if you want to
     write your own from scratch, you can check out the low-level version.
@@ -22,7 +22,7 @@ The goal is to entangle the extreme ends of the chain:
 
 - By directly entangling nearest neighbors, done probabilistically by an [`EntanglerProt`](@ref);
 - Followed by entanglement swaps to extend the links, performed by a [`SwapperProt`](@ref) running on every intermediate node;
-- And entanglement purification to increase the quality of the links, done here by a custom purifier process whenever two Bell pairs are shared between the same node pair.
+- And entanglement purification to increase the quality of the links, performed by a [`PurifierProt`](@ref) running between every pair of nodes.
 
 Classical metadata (who is entangled with whom) is kept consistent across the network by an [`EntanglementTracker`](@ref),
 so that, unlike in the low-level version, the bookkeeping never has to be done by hand.
@@ -147,8 +147,7 @@ here it is a separate, reusable process.
 
 ## Purifier
 
-The purifier is the one protocol that is still written by hand in this example,
-to illustrate how simple it is to build a custom process on top of the ProtocolZoo infrastructure.
+The purifier is provided by [`PurifierProt`](@ref).
 It searches for any two Bell pairs shared between the same pair of nodes and
 distills them into a single higher-fidelity pair:
 
@@ -157,56 +156,21 @@ distills them into a single higher-fidelity pair:
 ```
 
 As you can see, not all purification attempts succeed. On some occasions there is a failure and both pairs get discarded as faulty.
-Each purifier runs two purification circuits, one after the other,
-as a single round of purification is incapable of detecting all types of errors.
-The two circuits being employed are the following:
+The circuit used by default is the following:
 
 ```@raw html
 <img alt="Entanglement purification circuit" src="../../firstgenrepeater_lowlevel/firstgenrepeater-06.purcircuit1.png" style="max-width:40%">
-<img alt="Entanglement purification circuit" src="../../firstgenrepeater_lowlevel/firstgenrepeater-06.purcircuit2.png" style="max-width:40%">
 ```
 
 If the coincidence measurements fail, all qubits are reset.
 If the coincidence measurements are correct, the purified pair would have higher fidelity than what it started with.
-In the code below this two-round structure is captured by alternating the `purifyerror` between `:X` and `:Z` on successive successful rounds:
-
-```julia
-@resumable function purifier(sim, network, nodea, nodeb,
-                              purifier_wait_time, purifier_busy_time)
-    nround = 0
-    while true
-        pairs_of_bellpairs = findqubitstopurify(network, nodea, nodeb)
-        if isnothing(pairs_of_bellpairs)
-            @yield timeout(sim, purifier_wait_time)
-            continue
-        end
-        qa1, qa2, qb1, qb2 = pairs_of_bellpairs
-        @yield lock(qa1.slot) & lock(qa2.slot) & lock(qb1.slot) & lock(qb2.slot)
-        @yield timeout(sim, purifier_busy_time)
-        purifyerror = (:X, :Z)[nround % 2 + 1]
-        success = Purify2to1(purifyerror)(qa1.slot, qb1.slot, qa2.slot, qb2.slot)
-        if success
-            nround += 1
-        else
-            untag!(qa1.slot, qa1.id)  # purification failed — discard the corrupted surviving pair too
-            untag!(qb1.slot, qb1.id)
-        end
-        untag!(qa2.slot, qa2.id)  # the measured pair is always consumed
-        untag!(qb2.slot, qb2.id)
-        unlock(qa1.slot); unlock(qa2.slot); unlock(qb1.slot); unlock(qb2.slot)
-    end
-end
-```
-
-The key difference from the low-level purifier is the use of the **tag system**:
-`queryall` and `query` find qubits by their [`EntanglementCounterpart`](@ref) tag rather than by manually inspecting `:enttrackers` arrays,
-and `untag!` removes the tag from consumed qubits rather than writing `nothing` into tracker arrays.
+`required = 1` makes every pair be purified once before the swapper can use it.
 
 Purifiers are started on every pair of nodes:
 
 ```julia
 for nodea in vertices(network), nodeb in vertices(network)
-    nodeb > nodea && @process purifier(sim, network, nodea, nodeb, ...)
+    nodeb > nodea && @process PurifierProt(network, nodea, nodeb; required = 1, ...)()
 end
 ```
 
@@ -267,15 +231,8 @@ Much of the analog dynamics was implicit through the use of [backgrounds,
 declaring the noise properties of various qubits](@ref "Background Noise Processes").
 
 On top of that, the high-level protocols from [`QuantumSavory.ProtocolZoo`](@ref "Predefined Networking Protocols")
-([`EntanglerProt`](@ref), [`SwapperProt`](@ref), and [`EntanglementTracker`](@ref))
-took care of the entangling, swapping, and classical bookkeeping that the low-level example implemented by hand,
-while the digital-ish dynamics of the custom purifier was implemented through the use of
-- [`apply!`](@ref) for the application of various gates
-- [`traceout!`](@ref) for deleting qubits
-- [`project_traceout!`](@ref) for projective measurements over qubits
-- [`observable`](@ref) for calculating expectation values of quantum observables
-
-Many of the above functions take the `time` keyword argument, which ensures that various background analog processes are simulated before the given operation is performed.
+([`EntanglerProt`](@ref), [`SwapperProt`](@ref), [`PurifierProt`](@ref), and [`EntanglementTracker`](@ref))
+took care of the entangling, swapping, purification, and classical bookkeeping that the low-level example implemented by hand.
 
 Of note is that we also used
 `Makie.jl` for plotting,

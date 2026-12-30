@@ -74,14 +74,14 @@ struct CustomEntanglerTag <: AbstractTag end
         other_pair_id = 202
 
         initialize!(slot)
-        tag!(slot, EntanglementCounterpart, 2, 1, NO_ENTANGLEMENT_ID)
+        tag!(slot, EntanglementCounterpart, 2, 1, NO_ENTANGLEMENT_ID, 0)
         put!(messagebuffer(net, 1), Tag(EntanglementUpdateX, NO_ENTANGLEMENT_ID, other_pair_id, 2, 1, 1, 3, 1, 1))
 
         @process EntanglementTracker(sim, net, 1)()
         run(sim, 1.0)
 
-        @test isnothing(query(slot, EntanglementCounterpart, 2, 1, NO_ENTANGLEMENT_ID))
-        @test !isnothing(query(slot, EntanglementCounterpart, 3, 1, other_pair_id))
+        @test isnothing(query(slot, EntanglementCounterpart, 2, 1, NO_ENTANGLEMENT_ID, ❓))
+        @test !isnothing(query(slot, EntanglementCounterpart, 3, 1, other_pair_id, 0))
     end
 
     @testset "NO_ENTANGLEMENT_ID is neutral as other pair ID" begin
@@ -91,14 +91,14 @@ struct CustomEntanglerTag <: AbstractTag end
         target_pair_id = 101
 
         initialize!(slot)
-        tag!(slot, EntanglementCounterpart, 2, 1, target_pair_id)
+        tag!(slot, EntanglementCounterpart, 2, 1, target_pair_id, 0)
         put!(messagebuffer(net, 1), Tag(EntanglementUpdateX, target_pair_id, NO_ENTANGLEMENT_ID, 2, 1, 1, 3, 1, 1))
 
         @process EntanglementTracker(sim, net, 1)()
         run(sim, 1.0)
 
-        @test isnothing(query(slot, EntanglementCounterpart, 2, 1, target_pair_id))
-        @test !isnothing(query(slot, EntanglementCounterpart, 3, 1, target_pair_id))
+        @test isnothing(query(slot, EntanglementCounterpart, 2, 1, target_pair_id, ❓))
+        @test !isnothing(query(slot, EntanglementCounterpart, 3, 1, target_pair_id, 0))
     end
 
     @testset "Correction-only update preserves current counterpart identity" begin
@@ -108,13 +108,13 @@ struct CustomEntanglerTag <: AbstractTag end
         pair_id = 101
 
         initialize!(slot)
-        tag!(slot, EntanglementCounterpart, 2, 1, pair_id)
+        tag!(slot, EntanglementCounterpart, 2, 1, pair_id, 0)
         put!(messagebuffer(net, 1), Tag(EntanglementUpdateX, pair_id, NO_ENTANGLEMENT_ID, 2, 1, 1, -1, -1, 1))
 
         @process EntanglementTracker(sim, net, 1)()
         run(sim, 1.0)
 
-        @test !isnothing(query(slot, EntanglementCounterpart, 2, 1, pair_id))
+        @test !isnothing(query(slot, EntanglementCounterpart, 2, 1, pair_id, 0))
         @test isempty(messagebuffer(net, 1).buffer)
     end
 
@@ -129,14 +129,14 @@ struct CustomEntanglerTag <: AbstractTag end
 
         initialize!(slot)
         tag!(slot, EntanglementHistory, 2, 1, 3, 1, 1, old_pair_id, old_other_pair_id)
-        tag!(slot, EntanglementCounterpart, 2, 1, fresh_pair_id)
+        tag!(slot, EntanglementCounterpart, 2, 1, fresh_pair_id, 0)
         put!(messagebuffer(net, 1), Tag(EntanglementUpdateX, old_pair_id, incoming_other_pair_id, 2, 1, 1, 4, 1, 1))
 
         @process EntanglementTracker(sim, net, 1)()
         run(sim, 1.0)
 
-        @test !isnothing(query(slot, EntanglementCounterpart, 2, 1, fresh_pair_id))
-        @test isnothing(query(slot, EntanglementCounterpart, 4, 1, combine_entanglement_ids(old_pair_id, incoming_other_pair_id)))
+        @test !isnothing(query(slot, EntanglementCounterpart, 2, 1, fresh_pair_id, 0))
+        @test isnothing(query(slot, EntanglementCounterpart, 4, 1, combine_entanglement_ids(old_pair_id, incoming_other_pair_id), ❓))
         @test !isnothing(query(slot, EntanglementHistory, 4, 1, 3, 1, 1, combine_entanglement_ids(old_pair_id, incoming_other_pair_id), old_other_pair_id))
     end
 

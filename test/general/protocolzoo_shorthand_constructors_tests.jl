@@ -1,6 +1,6 @@
 using Test
 using QuantumSavory
-using QuantumSavory.ProtocolZoo: EntanglerProt, SwapperProt, EntanglementTracker, EntanglementConsumer, CutoffProt
+using QuantumSavory.ProtocolZoo: EntanglerProt, SwapperProt, EntanglementTracker, EntanglementConsumer, CutoffProt, PurifierProt
 using QuantumSavory.ProtocolZoo.QTCP: EndNodeController, NetworkNodeController, LinkController
 using ConcurrentSim
 
@@ -28,6 +28,10 @@ swapper = SwapperProt(net, 2; rounds=5, local_busy_time=0.1)
 # Test CutoffProt shorthand constructor
 cutoff = CutoffProt(net, 3; period=0.05, retention_time=10.0)
 @test cutoff.sim === get_time_tracker(net)
+
+# Test PurifierProt shorthand constructor
+purifier = PurifierProt(net, 1, 3; required=2)
+@test purifier.sim === get_time_tracker(net)
 
 # Test EndNodeController shorthand constructor
 end_controller = EndNodeController(net, 2)

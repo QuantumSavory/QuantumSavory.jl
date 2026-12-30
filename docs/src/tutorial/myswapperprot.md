@@ -68,10 +68,10 @@ function build_myswapper_tutorial()
     alice_bob_pair_id = fresh_entanglement_id()
     bob_charlie_pair_id = fresh_entanglement_id()
 
-    tag!(net[1][1], EntanglementCounterpart, 2, 1, alice_bob_pair_id)
-    tag!(net[2][1], EntanglementCounterpart, 1, 1, alice_bob_pair_id)
-    tag!(net[2][2], EntanglementCounterpart, 3, 1, bob_charlie_pair_id)
-    tag!(net[3][1], EntanglementCounterpart, 2, 2, bob_charlie_pair_id)
+    tag!(net[1][1], EntanglementCounterpart, 2, 1, alice_bob_pair_id, 0)
+    tag!(net[2][1], EntanglementCounterpart, 1, 1, alice_bob_pair_id, 0)
+    tag!(net[2][2], EntanglementCounterpart, 3, 1, bob_charlie_pair_id, 0)
+    tag!(net[3][1], EntanglementCounterpart, 2, 2, bob_charlie_pair_id, 0)
 
     @process MySwapperProt(sim, net, 2, 1, 3)()
     @process endpoint_update(sim, net, 1, 2, :swap_update_z)
@@ -80,8 +80,8 @@ function build_myswapper_tutorial()
     put!(channel(net, 1 => 2), Tag(:swap_request))
     run(sim, 1.0)
 
-    alice_final = query(net[1], EntanglementCounterpart, 3, W, W)
-    charlie_final = query(net[3], EntanglementCounterpart, 1, W, W)
+    alice_final = query(net[1], EntanglementCounterpart, 3, W, W, 0)
+    charlie_final = query(net[3], EntanglementCounterpart, 1, W, W, 0)
 
     return (; sim, net, alice_final, charlie_final)
 end
@@ -134,8 +134,8 @@ with Alice and one slot entangled with Charlie. The wildcard fields mean "any
 remote slot" and "any pair id".
 
 ```julia
-    a = query(reg, EntanglementCounterpart, alice, W, W; locked=false, assigned=true)
-    b = query(reg, EntanglementCounterpart, charlie, W, W; locked=false, assigned=true)
+    a = query(reg, EntanglementCounterpart, alice, W, W, 0; locked=false, assigned=true)
+    b = query(reg, EntanglementCounterpart, charlie, W, W, 0; locked=false, assigned=true)
     @assert !isnothing(a) "No local slot at node $(node) is tagged as entangled with Alice."
     @assert !isnothing(b) "No local slot at node $(node) is tagged as entangled with Charlie."
 ```
@@ -238,7 +238,7 @@ same slot as entangled with the other endpoint.
         end
     end
 
-    tag!(old_tag.slot, EntanglementCounterpart, new_remote_node, new_remote_slot, new_pair_id)
+    tag!(old_tag.slot, EntanglementCounterpart, new_remote_node, new_remote_slot, new_pair_id, 0)
     @debug(
         "Received an entanglement correction",
         _group=LOG_GROUPS.protocol,
@@ -273,8 +273,8 @@ charlie_final = tutorial_result.charlie_final
 After the simulation, Alice and Charlie have reciprocal endpoint tags:
 
 ```julia
-alice_final = query(net[1], EntanglementCounterpart, 3, W, W)
-charlie_final = query(net[3], EntanglementCounterpart, 1, W, W)
+alice_final = query(net[1], EntanglementCounterpart, 3, W, W, 0)
+charlie_final = query(net[3], EntanglementCounterpart, 1, W, W, 0)
 ```
 
 The value of this guide is pedagogical. It shows the moving parts that the

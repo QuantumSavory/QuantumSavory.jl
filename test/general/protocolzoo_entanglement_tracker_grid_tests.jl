@@ -180,8 +180,8 @@ for n in 4:10
     run(sim, 200)
 
     # has a small chance of failing due to the randomization of the entanglement protocols
-    q1 = query(net[1], EntanglementCounterpart, size(graph)[1], ❓, ❓)
-    q2 = isnothing(q1) ? nothing : query(net[size(graph)[1]], EntanglementCounterpart, 1, q1.slot.idx, q1.tag[4])
+    q1 = query(net[1], EntanglementCounterpart, size(graph)[1], ❓, ❓, 0)
+    q2 = isnothing(q1) ? nothing : query(net[size(graph)[1]], EntanglementCounterpart, 1, q1.slot.idx, q1.tag[4], 0)
 
     @test q1.tag[2] == size(graph)[1]
     @test q2.tag[2] == 1
@@ -218,10 +218,10 @@ for n in 4:7
 
     run(sim, 300)
 
-    q1 = query(net[1], EntanglementCounterpart, size(graph)[1], ❓, ❓)
+    q1 = query(net[1], EntanglementCounterpart, size(graph)[1], ❓, ❓, 0)
     # The guard below should be false (skipping the `if` block) only very rarely, but keeps stochastic CI runs consistent.
     if !isnothing(q1)
-        q2 = query(net[size(graph)[1]], EntanglementCounterpart, 1, q1.slot.idx, q1.tag[4])
+        q2 = query(net[size(graph)[1]], EntanglementCounterpart, 1, q1.slot.idx, q1.tag[4], 0)
 
         @test q1.tag[2] == size(graph)[1]
         @test q2.tag[2] == 1

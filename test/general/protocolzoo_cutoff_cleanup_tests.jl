@@ -11,8 +11,8 @@ using QuantumSavory.ProtocolZoo: EntanglementDelete, _enforce_delete_cap!
         pair_id = 101
 
         initialize!((net[1][1], net[2][1]), (Z1 ⊗ Z1 + Z2 ⊗ Z2) / sqrt(2.0))
-        tag!(net[1][1], EntanglementCounterpart, 2, 1, pair_id)
-        tag!(net[2][1], EntanglementCounterpart, 1, 1, pair_id)
+        tag!(net[1][1], EntanglementCounterpart, 2, 1, pair_id, 0)
+        tag!(net[2][1], EntanglementCounterpart, 1, 1, pair_id, 0)
         tag!(net[1][1], EntanglementHistory, 9, 8, 7, 6, 5, 111, 222)
 
         cutoff = CutoffProt(net, 1; retention_time=1.0, period=0.1, announce=false)
@@ -22,7 +22,7 @@ using QuantumSavory.ProtocolZoo: EntanglementDelete, _enforce_delete_cap!
 
         @test !isassigned(net[1][1])
         @test isassigned(net[2][1])
-        @test !isempty(queryall(net[2][1], EntanglementCounterpart, 1, 1, pair_id))
+        @test !isempty(queryall(net[2][1], EntanglementCounterpart, 1, 1, pair_id, 0))
         @test isempty(messagebuffer(net, 2).buffer)
         @test !isempty(queryall(net[1][1], EntanglementHistory, 9, 8, 7, 6, 5, 111, 222))
 
@@ -62,8 +62,8 @@ using QuantumSavory.ProtocolZoo: EntanglementDelete, _enforce_delete_cap!
         pair_id = 303
 
         initialize!((net[1][1], net[2][1]), (Z1 ⊗ Z1 + Z2 ⊗ Z2) / sqrt(2.0))
-        tag!(net[1][1], EntanglementCounterpart, 2, 1, pair_id)
-        tag!(net[2][1], EntanglementCounterpart, 1, 1, pair_id)
+        tag!(net[1][1], EntanglementCounterpart, 2, 1, pair_id, 0)
+        tag!(net[2][1], EntanglementCounterpart, 1, 1, pair_id, 0)
         tag!(net[1][1], EntanglementDelete, 999, 1, 1, 2, 1)
 
         cutoff = CutoffProt(net, 1; retention_time=1.0, period=0.1, announce=false, max_delete_per_slot=0)

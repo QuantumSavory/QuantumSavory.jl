@@ -6,11 +6,11 @@ end
 function findswapablequbits(net, node, pred_low, pred_high, choose_low, choose_high, chooseslots; agelimit=nothing)
     reg = net[node]
     low_queryresults  = [
-        n for n in queryall(reg, EntanglementCounterpart, pred_low, ❓, ❓; locked=false, assigned=true)
+        n for n in queryall(reg, EntanglementCounterpart, pred_low, ❓, ❓, 0; locked=false, assigned=true)
         if isnothing(agelimit) || !isolderthan(n.slot, agelimit) # TODO add age limit to query and queryall
     ]
     high_queryresults = [
-        n for n in queryall(reg, EntanglementCounterpart, pred_high, ❓, ❓; locked=false, assigned=true)
+        n for n in queryall(reg, EntanglementCounterpart, pred_high, ❓, ❓, 0; locked=false, assigned=true)
         if isnothing(agelimit) || !isolderthan(n.slot, agelimit) # TODO add age limit to query and queryall
     ]
 

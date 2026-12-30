@@ -179,4 +179,46 @@ end
             invalid,
         )
     end
+
+    @test PurifierProt(net, 1, 2) isa PurifierProt
+    @test PurifierProt(
+        net,
+        1,
+        2;
+        local_busy_time=0.0,
+        retry_lock_time=nothing,
+        rounds=0,
+        required=1,
+    ) isa PurifierProt
+    purifier_net = RegisterNet([Register(2), Register(2)])
+    for invalid in (-1.0, NaN)
+        test_domain_error(
+            () -> PurifierProt(purifier_net, 1, 2; local_busy_time=invalid),
+            :local_busy_time,
+            invalid,
+        )
+    end
+    for invalid in (0.0, -1.0, NaN)
+        test_domain_error(
+            () -> PurifierProt(purifier_net, 1, 2; retry_lock_time=invalid),
+            :retry_lock_time,
+            invalid,
+        )
+    end
+    for invalid in (-2, NaN)
+        test_domain_error(
+            () -> PurifierProt(purifier_net, 1, 2; rounds=invalid),
+            :rounds,
+            invalid,
+        )
+    end
+    for invalid in (0, -1, NaN)
+        test_domain_error(
+            () -> PurifierProt(purifier_net, 1, 2; required=invalid),
+            :required,
+            invalid,
+        )
+    end
+    # a rejected constructor must not leave a purification rule on the link
+    @test !haskey(purifier_net.edge_metadata, (1, 2))
 end

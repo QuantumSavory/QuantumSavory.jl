@@ -410,7 +410,7 @@ end
 ```
 
 ```@raw html
-<details><summary>Click to see the implementation of the Entangler process</summary>
+<details><summary>Click to see the implementation of the Purifier process</summary>
 ```
 ```julia
 @resumable function purifier(

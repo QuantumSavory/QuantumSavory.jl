@@ -351,7 +351,7 @@ Managing the following transformations of classical control signals:
     nodeA::Int
     """the vertex index of one of the nodes in the link (Bob)"""
     nodeB::Int
-    """`nothing` to generate entanglement for each request, or a concrete `AbstractTag` subtype identifying external inventory with one reciprocal `(remote_node, remote_slot, pair_id)` tag at each endpoint"""
+    """`nothing` to generate entanglement for each request, or a concrete `AbstractTag` subtype identifying external inventory with one reciprocal `(remote_node, remote_slot, pair_id, purifications_left)` tag at each endpoint"""
     tag::Union{Nothing,Type{<:AbstractTag}} = nothing
     """inventory selection order: `true` takes the newest pair and `false` the oldest; must be `nothing` when `tag` is `nothing`"""
     filo::Union{Nothing,Bool} = isnothing(tag) ? nothing : true
@@ -627,7 +627,7 @@ end
 """Return external-inventory candidates in the configured selection order."""
 function _link_inventory_candidates(prot)
     return queryall(
-        prot.net[prot.nodeA], prot.tag, prot.nodeB, ❓, ❓;
+        prot.net[prot.nodeA], prot.tag, prot.nodeB, ❓, ❓, 0;
         filo=prot.filo,
     )
 end
@@ -643,7 +643,8 @@ function _link_inventory_reciprocal(prot, candidate)
         prot.tag,
         prot.nodeA,
         candidate.slot.idx,
-        candidate.tag[4];
+        candidate.tag[4],
+        0;
         filo=prot.filo,
     )
 end

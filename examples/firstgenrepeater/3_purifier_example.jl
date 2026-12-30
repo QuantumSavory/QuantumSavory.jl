@@ -7,7 +7,7 @@ GLMakie.activate!()
 # Demo all three components, Entangler, Swapper, and Purifer working together
 ##
 
-sizes = [2,3,4,3,2]        # Number of qubits in each register
+sizes = [4,5,6,4,3]        # Number of qubits in each register
 T2 = 10.0                  # T2 dephasing time of all qubits
 F = 0.9                    # Fidelity of the raw Bell pairs
 entangler_wait_time = 0.1  # How long to wait if all qubits are busy before retrying entangling
@@ -49,7 +49,11 @@ end
 for nodea in vertices(network)
     for nodeb in vertices(network)
         if nodeb>nodea
-            @process purifier(sim, network, nodea, nodeb, purifier_wait_time, purifier_busy_time)
+            @process PurifierProt(network, nodea, nodeb; 
+                required = 1, 
+                local_busy_time = purifier_busy_time, 
+                retry_lock_time = purifier_wait_time
+            )()
         end
     end
 end

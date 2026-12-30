@@ -13,9 +13,8 @@ isinteractive() && @eval using Revise
 using QuantumSavory
 using QuantumSavory.StatesZoo
 
-# Predefined useful circuits
-using QuantumSavory.CircuitZoo: EntanglementSwap, Purify2to1
-using QuantumSavory.ProtocolZoo: EntanglerProt, SwapperProt, EntanglementTracker, EntanglementCounterpart
+# Predefined useful protocols
+using QuantumSavory.ProtocolZoo: EntanglerProt, SwapperProt, EntanglementTracker, EntanglementCounterpart, PurifierProt
 ##
 # Create a handful of qubit registers in a chain
 ##
@@ -51,9 +50,6 @@ function simulation_setup(
     sim, network
 end
 
-##
-# The Entangler
-##
 
 noisy_pair_func(F) = DepolarizedBellPair(;F)
 # Here is how you can do it manually if you want to have a more general state provided by QuantumSymbolics.
@@ -66,81 +62,3 @@ noisy_pair_func(F) = DepolarizedBellPair(;F)
 const XX = X⊗X
 const ZZ = Z⊗Z
 const YY = Y⊗Y
-
-##
-# The Swapper
-##
-
-
-##
-# The Purifier
-##
-
-@resumable function purifier(
-    sim::Environment,  # The scheduler for all simulation events
-    network,           # The graph of quantum nodes
-    nodea,             # One of the nodes on which the pairs to be purified rest
-    nodeb,             # The other such node
-    purifier_wait_time,# The wait time in case there are no pairs available for purification
-    purifier_busy_time # The duration of the purification circuit
-    )
-    nround = 0
-    while true
-        pairs_of_bellpairs = findqubitstopurify(network, nodea, nodeb)
-        if isnothing(pairs_of_bellpairs)
-            @yield timeout(sim, purifier_wait_time)
-            continue
-        end
-        # pairs_of_bellpairs = pairs_of_bellpairs::NTuple{4, QueryOnRegResult} # is this needed?
-        qa1, qa2, qb1, qb2 = pairs_of_bellpairs
-        @yield lock(qa1.slot) & lock(qa2.slot) & lock(qb1.slot) & lock(qb2.slot)
-        @yield timeout(sim, purifier_busy_time)
-        purifyerror = (:X, :Z)[nround%2+1]
-        purificationcircuit = Purify2to1(purifyerror)
-        success = purificationcircuit(qa1.slot, qb1.slot, qa2.slot, qb2.slot)
-        if !success
-            untag!(qa1.slot, qa1.id)
-            untag!(qb1.slot, qb1.id)
-            @debug(
-                "Purification failed",
-                _group=LOG_GROUPS.protocol,
-                event=:purification_failed,
-                simulation_log_context(sim)...,
-                protocol=:purifier,
-                nodes=(nodea, nodeb),
-                round=nround,
-                slots=(qa1.slot.idx, qb1.slot.idx, qa2.slot.idx, qb2.slot.idx),
-            )
-        else
-            nround += 1
-            @debug(
-                "Purification succeeded",
-                _group=LOG_GROUPS.protocol,
-                event=:purification_succeeded,
-                simulation_log_context(sim)...,
-                protocol=:purifier,
-                nodes=(nodea, nodeb),
-                round=nround,
-                slots=(qa1.slot.idx, qb1.slot.idx, qa2.slot.idx, qb2.slot.idx),
-            )
-        end
-        untag!(qa2.slot, qa2.id)
-        untag!(qb2.slot, qb2.id)
-        unlock(qa1.slot); unlock(qa2.slot); unlock(qb1.slot); unlock(qb2.slot)
-    end
-end
-
-function findqubitstopurify(network, nodea, nodeb)
-    rega = network[nodea]
-    regb = network[nodeb]
-    results_a = queryall(rega, EntanglementCounterpart, nodeb, ❓; locked=false, assigned=true)
-    if length(results_a) >= 2
-        qa1, qa2 = results_a[end-1], results_a[end]
-        qb1 = query(regb, EntanglementCounterpart, nodea, qa1.slot.idx; locked=false, assigned=true)
-        qb2 = query(regb, EntanglementCounterpart, nodea, qa2.slot.idx; locked=false, assigned=true)
-        @assert !isnothing(qb1) && !isnothing(qb2)
-        return qa1, qa2, qb1, qb2
-    else
-        return nothing
-    end
-end

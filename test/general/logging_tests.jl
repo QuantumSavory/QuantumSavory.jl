@@ -93,6 +93,7 @@ end
         consumer = EntanglementConsumer(sim, net, 5, 6)
         swapper = SwapperProt(sim, net, 7)
         cutoff = CutoffProt(sim, net, 8)
+        purifier = PurifierProt(sim, net, 2, 9)
         switch = SimpleSwitchDiscreteProt(sim, net, 1, [2, 3], [1.0, 1.0])
         deleter = QuantumSavory.ProtocolZoo.Switches._SwitchSynchronizedDelete(switch)
         endnode = EndNodeController(sim, net, 4)
@@ -122,6 +123,7 @@ end
             consumer => (5, 6),
             swapper => (7,),
             cutoff => (8,),
+            purifier => (2, 9),
             switch => (1, 2, 3),
             endnode => (4,),
             networknode => (5,),
