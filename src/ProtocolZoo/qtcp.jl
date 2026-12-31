@@ -424,9 +424,7 @@ end
                 qdatagrams_sent[uuid]        = 0
                 pairs_left_to_fulfill[uuid] = npairs
                 destination[uuid]            = dst
-                get!(prot._log, uuid) do
-                    _empty_endnode_flow_stats(node, dst, now(sim)::Float64)
-                end
+                get!(prot._log, uuid, _empty_endnode_flow_stats(node, dst, now(sim)::Float64))
                 @debug(
                     "Started a flow",
                     _group=LOG_GROUPS.protocol,

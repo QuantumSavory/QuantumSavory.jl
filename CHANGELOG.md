@@ -1,5 +1,9 @@
 # News
 
+## v0.8.2 - 2026-12-31
+
+- Fix a minor incompatibility with newer versions of ResumableFunctions by using eager `get!` to initialize QTCP flow statistics.
+
 ## v0.8.1 - 2026-09-25
 
 - **(fix)** edge case missed wakeup in `onchange(::MessageBuffer)` 
