@@ -16,6 +16,7 @@ REPL = "3fa0cd96-eef1-5676-8a61-b3b8758bbffb"
 ResumableFunctions = "c5292f4c-5179-55e1-98c5-05642aab7184"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 Tyler = "e170d443-b9d6-418a-9ee8-061e966341ef"
+Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
 
 [sources]
 QuantumSavory = {path = "../../.."}
@@ -23,3 +24,4 @@ QuantumSavory = {path = "../../.."}
 [compat]
 FileIO = "1.20.0"
 ParallelTestRunner = "2.6.3"
+Unitful = "1.25.1"
