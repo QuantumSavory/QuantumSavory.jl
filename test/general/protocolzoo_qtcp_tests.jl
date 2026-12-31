@@ -79,6 +79,11 @@ end
     @test stats.delivered == 0
     @test stats.latency_sum == 0.0
     @test EndNodeController(sim, net, 2)._log !== end_controller._log
+
+    # Seeing the same flow again must preserve its original start time.
+    put!(net[1], test_flow)
+    run(sim, 3.0)
+    @test end_controller._log[42].flow_start_time == stats.flow_start_time
 end
 
 ##
