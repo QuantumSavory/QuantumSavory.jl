@@ -1,0 +1,22 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MB6D5PAPQ1412DJR1TKCYR7Q",
+  "session_id": "01a2c98b-9d45-7302-bd32-bb1e176325dc",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-31T15:58:20.059911195Z",
+  "branch": "Krastanov/codex/qtcp-eager-get",
+  "checkpoints_count": 1,
+  "files_touched": null,
+  "agent": "Codex",
+  "model": "gpt-6.3-astra",
+  "turn_id": "44f7d9952929",
+  "checkpoint_transcript_start": 392,
+  "transcript_lines_at_start": 392,
+  "session_token_usage": {
+    "input_tokens": 101298,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 3453180,
+    "output_tokens": 12296,
+    "api_call_count": 52
+  }
+}
