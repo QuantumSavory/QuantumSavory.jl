@@ -109,14 +109,14 @@ Base.convert(::Type{Tag}, x) = Tag(x)
 # Generate allocation-free head extraction from a tag. The generic
 # Tag accessors go through SumTypes.unwrap and allocate on this hot query path.
 let
-    cases = []
-    for (tagsymbol, tagvariant) in pairs(tag_types)
+    # Revise skips push! calls when extracting method signatures.
+    cases = map(keys(tag_types), values(tag_types)) do tagsymbol, tagvariant
         sig = methods(tagvariant)[1].sig.parameters[2:end]
         args = (:head, :b, :c, :d, :e, :f, :g, :h, :i)[1:length(sig)]
         if !isempty(sig) && sig[1] <: TagElementTypes
-            push!(cases, :($tagsymbol($(args...)) => head))
+            :($tagsymbol($(args...)) => head)
         else
-            push!(cases, :($tagsymbol($(args...)) => nothing))
+            :($tagsymbol($(args...)) => nothing)
         end
     end
 
